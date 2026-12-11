@@ -28,6 +28,12 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  // Paused Dec 2026: the lane posted too often. Off unless
+  // PIPELINE_GTA6_ENABLED=true is set in Vercel, even when called by hand.
+  if ((process.env.PIPELINE_GTA6_ENABLED ?? "false").toLowerCase() !== "true") {
+    return NextResponse.json({ lane: "gta6shorts", generate: "paused (PIPELINE_GTA6_ENABLED is not true)" });
+  }
+
   const url = new URL(req.url);
   const dryRun = url.searchParams.get("dryRun") === "1";
   const force = url.searchParams.get("force") === "1";

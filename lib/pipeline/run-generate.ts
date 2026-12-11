@@ -86,6 +86,7 @@ import {
 import { buildSeoReport, formatSeoReportText } from "@/lib/pipeline/seo/score";
 import type { InventoryItem, RecommendedInternalLink } from "@/lib/pipeline/seo/types";
 import { absoluteUrl, SITE_URL } from "@/lib/seo";
+import { humanizeDraft, humanizeScore } from "@/lib/pipeline/humanize";
 import {
   qualityGate,
   validateBlog,
@@ -652,6 +653,20 @@ export async function runGenerateFromBrief(
         });
       }
     }
+    // Humanize pass (li-human): strip machine typography and stock AI words,
+    // then score the five checks and log them with the run.
+    draft = humanizeDraft(draft);
+    {
+      const human = humanizeScore(draft.body);
+      await logStage({
+        runId,
+        stage: "humanize",
+        status: human.verdict === "PASS" ? "ok" : "warn",
+        message: `Humanize ${human.verdict} ${human.overall}/100`,
+        meta: human,
+      });
+    }
+
     await logStage({
       runId,
       stage: "blog",

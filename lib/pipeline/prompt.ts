@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Brief } from "@prisma/client";
 import { BANNED_PHRASES } from "@/content/pipeline/banned-phrases";
+import { HUMANIZE_RULES } from "@/lib/pipeline/humanize";
 import type { BlogDraft } from "@/lib/pipeline/generate-blog";
 import type { DepthGuidance } from "@/lib/pipeline/seo/depth";
 import { formatDepthGuidanceForPrompt } from "@/lib/pipeline/seo/depth";
@@ -35,6 +36,8 @@ function absoluteRules(plan?: VarietyPlan): string {
     openers.length
       ? `7. Do not open with any of these shapes: ${openers.join(" / ")}`
       : "",
+    "",
+    HUMANIZE_RULES,
   ]
     .filter(Boolean)
     .join("\n");

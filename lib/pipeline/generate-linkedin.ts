@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { pipeline } from "@/lib/pipeline/config";
+import { humanizeText } from "@/lib/pipeline/humanize";
 import {
   buildLinkedInPrompt,
   type LinkedInBlogContext,
@@ -88,7 +89,7 @@ export async function generateLinkedIn(
   const draft = toolBlock.input as LinkedInDraft;
   return {
     text: ensureLinkedInBlogLink(
-      String(draft.text ?? "").trim(),
+      humanizeText(String(draft.text ?? "").trim()),
       blog.blogUrl
     ),
     altHooks: Array.isArray(draft.altHooks)

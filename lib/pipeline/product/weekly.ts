@@ -69,7 +69,7 @@ export async function lastProductUse(product: Product): Promise<Date | null> {
 }
 
 /**
- * The week's Invoicora brief when one is due, else null so the normal
+ * The Invoicora brief when one is due (every 2 weeks by default), else null so the normal
  * weighted pick runs. Only Invoicora's own pillar counts: GTA6 Shorts runs
  * on its own lane (lib/pipeline/product/gta6-lane.ts) and must not use up
  * Invoicora's weekly slot.

@@ -29,10 +29,26 @@ export function weekdayKarachi(now: Date): number {
   return new Date(now.getTime() + KARACHI_OFFSET_MS).getUTCDay();
 }
 
-/** Due when no product brief has been used since this week's Monday (Karachi). */
-export function isProductPostDue(lastUsedAt: Date | null, now: Date): boolean {
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Weeks between product posts. PIPELINE_PRODUCT_EVERY_WEEKS overrides; default 2. */
+export function productIntervalWeeks(): number {
+  const n = Number(process.env.PIPELINE_PRODUCT_EVERY_WEEKS ?? "2");
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 2;
+}
+
+/**
+ * Due when no product brief has been used in the last `everyWeeks` Karachi
+ * weeks (counting this one). Default every 2 weeks.
+ */
+export function isProductPostDue(
+  lastUsedAt: Date | null,
+  now: Date,
+  everyWeeks = productIntervalWeeks()
+): boolean {
   if (!lastUsedAt) return true;
-  return lastUsedAt.getTime() < startOfWeekKarachi(now).getTime();
+  const windowStart = startOfWeekKarachi(now).getTime() - (everyWeeks - 1) * WEEK_MS;
+  return lastUsedAt.getTime() < windowStart;
 }
 
 /** First bank topic that has never been briefed, in bank order. */

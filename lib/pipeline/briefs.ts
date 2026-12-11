@@ -177,7 +177,7 @@ async function takeWeightedBankBrief(): Promise<Brief | null> {
  * Prefer a high-score content-gap opportunity, else weighted topic-bank brief.
  */
 export async function takeNextBrief(): Promise<NextBriefResult | null> {
-  // One Invoicora post a week comes first; everything else is unchanged.
+  // One Invoicora post every 2 weeks comes first; everything else is unchanged.
   const product = await takeProductBriefIfDue();
   if (product) return { brief: product };
 

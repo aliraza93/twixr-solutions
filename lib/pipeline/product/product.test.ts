@@ -24,11 +24,14 @@ test("the week starts Monday 00:00 in Karachi", () => {
   assert.equal(monday.toISOString(), "2026-11-22T19:00:00.000Z");
 });
 
-test("a product post is due once per week", () => {
+test("a product post is due once every 2 weeks by default", () => {
   const now = new Date("2026-11-18T08:00:00Z");
   assert.equal(isProductPostDue(null, now), true);
   assert.equal(isProductPostDue(new Date("2026-11-16T05:00:00Z"), now), false); // Mon this week
-  assert.equal(isProductPostDue(new Date("2026-11-14T05:00:00Z"), now), true); // last Sat
+  // Default is every 2 weeks: last week's post blocks this week.
+  assert.equal(isProductPostDue(new Date("2026-11-14T05:00:00Z"), now), false); // last Sat
+  assert.equal(isProductPostDue(new Date("2026-11-07T05:00:00Z"), now), true); // two weeks back
+  assert.equal(isProductPostDue(new Date("2026-11-14T05:00:00Z"), now, 1), true); // weekly mode
 });
 
 test("topics come from the bank in order and never repeat", () => {

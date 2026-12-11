@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { requireDb } from "@/lib/cms/db";
 import { isDatabaseConfigured } from "@/lib/cms/env";
-import { JARVIS_STAGE, type LogReader } from "@/lib/jarvis/pause";
+import { JARVIS_STAGE, jarvisControlEnabled, type LogReader } from "@/lib/jarvis/pause";
 
 /**
  * Who writes new posts for this site: the site's own cron ("site") or Jarvis
@@ -81,6 +81,7 @@ export type SiteGeneration =
  * generation is skipped for that run, and publishing carries on.
  */
 export async function siteMayGenerate(): Promise<SiteGeneration> {
+  if (!jarvisControlEnabled()) return { allowed: true };
   if (!generatorSource.configured()) return { allowed: true };
   try {
     const control = await generatorSource.read();
@@ -117,6 +118,9 @@ export async function writeIfSiteGenerates<T>(
   write: (tx: Tx) => Promise<T>,
   db: Pick<PrismaClient, "$transaction"> = requireDb()
 ): Promise<GuardedWrite<T>> {
+  if (!jarvisControlEnabled()) {
+    return { ok: true, value: await db.$transaction((tx) => write(tx as Tx)) };
+  }
   try {
     return await db.$transaction(
       async (tx): Promise<GuardedWrite<T>> => {

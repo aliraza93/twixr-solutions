@@ -1,3 +1,5 @@
+// These tests cover Jarvis control, which is off by default since Dec 2026.
+process.env.JARVIS_CONTROL = "on";
 import assert from "node:assert/strict";
 import { before, beforeEach, describe, it } from "node:test";
 

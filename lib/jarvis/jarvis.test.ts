@@ -1,3 +1,5 @@
+// These tests cover Jarvis control, which is off by default since Dec 2026.
+process.env.JARVIS_CONTROL = "on";
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import { MIN_TOKEN_LENGTH, authorize, bearerToken, configuredToken } from "@/lib/jarvis/auth";

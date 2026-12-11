@@ -55,7 +55,17 @@ export const pauseSource = {
  * closed: the cron treats the pipeline as paused for that run rather than
  * risk publishing something Jarvis paused.
  */
+/**
+ * Jarvis was retired in Dec 2026, so its pause and generator switch no longer
+ * steer the site unless JARVIS_CONTROL=on is set. With it off, a flag Jarvis
+ * left behind can never silently stop the blog.
+ */
+export function jarvisControlEnabled(): boolean {
+  return (process.env.JARVIS_CONTROL ?? "off").trim().toLowerCase() === "on";
+}
+
 export async function isPipelinePaused(): Promise<boolean> {
+  if (!jarvisControlEnabled()) return false;
   if (!pauseSource.configured()) return false;
   try {
     return (await pauseSource.read())?.paused ?? false;

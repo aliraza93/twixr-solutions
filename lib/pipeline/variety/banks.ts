@@ -204,7 +204,7 @@ export const OPENING_DEVICES: { id: string; instruction: string }[] = [
   { id: "objection", instruction: "Open by stating the reader's likely objection to the whole premise, then take it on." },
   { id: "definition-fix", instruction: "Open by correcting how a term is commonly used, then build on the corrected version." },
   { id: "two-paths", instruction: "Open with the two choices the reader is actually deciding between." },
-  { id: "wrong-number", instruction: "Open with a number that looks like a typo but is not." },
+  { id: "wrong-number", instruction: "Open with a full sentence built around a number that looks like a typo but is not. Never a number alone on its own line, never a list marker." },
   { id: "admission", instruction: "Open by admitting something you got wrong about this, then explain what changed." },
 ];
 

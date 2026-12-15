@@ -54,3 +54,37 @@ test("a varied, specific draft scores well", () => {
   );
   assert.ok(s.overall >= 60, JSON.stringify(s));
 });
+
+test("a lone number opener becomes a word in the first paragraph", async () => {
+  const { fixNumberOpener } = await import("./humanize");
+  assert.equal(
+    fixNumberOpener("3. That is how many things go wrong.\n\nNext paragraph."),
+    "Three. That is how many things go wrong.\n\nNext paragraph."
+  );
+  assert.equal(
+    fixNumberOpener("3.\n\nThat is how many things break.\n\nMore."),
+    "Three. That is how many things break.\n\nMore."
+  );
+  assert.equal(fixNumberOpener("140. That is the count."), "140\\. That is the count.");
+  const list = "1. First\n2. Second\n3. Third";
+  assert.equal(fixNumberOpener(list), list);
+  assert.equal(fixNumberOpener("Plain opener.\n\n3. later item"), "Plain opener.\n\n3. later item");
+});
+
+test("count mismatch between hook and list is flagged", async () => {
+  const { countMismatch } = await import("./humanize");
+  const post = "3.\n\nThat is how many things break.\n\n1. a\n2. b\n3. c\n4. d\n5. e";
+  assert.deepEqual(countMismatch(post), ["Hook says 3 but the numbered list has 5 items"]);
+  assert.deepEqual(countMismatch("Three things.\n\n1. a\n2. b\n3. c"), []);
+  assert.deepEqual(countMismatch("Nothing counted here.\n\n1. a\n2. b"), []);
+});
+
+test("excerpt is clamped at a sentence or word, never mid-phrase", async () => {
+  const { clampExcerpt } = await import("./humanize");
+  const long = "Most RTL invoice implementations flip the layout and call it done. Here is what actually breaks - numerals, amounts in words, mixed-language fields - and how to fix each one.";
+  assert.equal(clampExcerpt(long), "Most RTL invoice implementations flip the layout and call it done.");
+  const noStop = "word ".repeat(60).trim();
+  const out = clampExcerpt(noStop);
+  assert.ok(out.length <= 160 && out.endsWith("word..."), out);
+  assert.equal(clampExcerpt("Short one."), "Short one.");
+});

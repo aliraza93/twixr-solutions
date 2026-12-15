@@ -1,4 +1,5 @@
 import { BANNED_PHRASES } from "@/content/pipeline/banned-phrases";
+import { countMismatch } from "@/lib/pipeline/humanize";
 import { requireDb, withDb } from "@/lib/cms/db";
 import type { BlogDraft } from "@/lib/pipeline/generate-blog";
 import {
@@ -467,6 +468,7 @@ export async function validateBlog(
     ...dashCheck(combined),
     ...lengthCheck(draft.body, "blog"),
     ...headingLevelCheck(draft.body),
+    ...countMismatch(draft.body),
     ...titleLengthCheck(draft.title),
     ...sourcesRequired(draft, brief),
     ...qualityGate(draft, brief),
@@ -507,6 +509,7 @@ export async function validateLinkedIn(
     ...dashCheck(text),
     ...hashtagCheck(text, opts?.expectedHashtags),
     ...lengthCheck(text, "linkedin"),
+    ...countMismatch(text),
   ];
   return { ok: reasons.length === 0, reasons };
 }

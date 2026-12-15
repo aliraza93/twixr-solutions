@@ -134,6 +134,86 @@ export function humanizeText(text: string): string {
   return out;
 }
 
+const NUMBER_WORDS = [
+  "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+  "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen",
+  "Nineteen", "Twenty",
+];
+
+function numberLead(n: string): string {
+  const i = Number(n);
+  // Small counts read as a word; anything else keeps its digits, escaped so
+  // markdown does not turn it into a list marker.
+  return Number.isInteger(i) && i >= 0 && i < NUMBER_WORDS.length ? `${NUMBER_WORDS[i]}.` : `${n}\\.`;
+}
+
+/**
+ * A model asked to "open with a number" sometimes writes "3." alone or
+ * "3. That is how many..." as the first line. Markdown renders that as a
+ * one-item list starting at 3, and on LinkedIn it reads as a stray digit.
+ * Rewrites a lone leading number (not part of a real 1, 2, 3 list) as a
+ * word and keeps it in the first paragraph.
+ */
+export function fixNumberOpener(text: string): string {
+  if (!text) return text;
+  const lines = text.split("\n");
+  const first = lines.findIndex((l) => l.trim() !== "");
+  if (first < 0) return text;
+  const m = lines[first].match(/^\s*(\d+)[.)]\s*(.*)$/);
+  if (!m) return text;
+  const [, n, rest] = m;
+
+  if (rest.trim()) {
+    // A real list continues with another numbered line; leave that alone.
+    const next = lines.slice(first + 1).find((l) => l.trim() !== "");
+    if (next && /^\s*\d+[.)]\s+/.test(next)) return text;
+    lines[first] = `${numberLead(n)} ${rest}`;
+    return lines.join("\n");
+  }
+
+  // "3." alone: pull the next non-empty line up into the same paragraph.
+  const nextIdx = lines.findIndex((l, i) => i > first && l.trim() !== "");
+  if (nextIdx < 0) return text;
+  lines[first] = `${numberLead(n)} ${lines[nextIdx].trim()}`;
+  lines.splice(first + 1, nextIdx - first);
+  return lines.join("\n");
+}
+
+/**
+ * Flags a hook that states a count ("3." / "Three things") when the post's
+ * numbered list has a different number of items.
+ */
+export function countMismatch(text: string): string[] {
+  const head = text.trim().split("\n").slice(0, 3).join(" ");
+  const words: Record<string, number> = Object.fromEntries(
+    NUMBER_WORDS.map((w, i) => [w.toLowerCase(), i])
+  );
+  const m = head.match(/^\s*(\d+)\b/) ?? head.match(/^\s*([A-Za-z]+)\b/);
+  if (!m) return [];
+  const claimed = /^\d+$/.test(m[1]) ? Number(m[1]) : words[m[1].toLowerCase()];
+  if (claimed === undefined || claimed < 2) return [];
+  const items = text.match(/^[ \t]*\d+[.)][ \t]+\S/gm) ?? [];
+  if (items.length >= 2 && items.length !== claimed) {
+    return [`Hook says ${claimed} but the numbered list has ${items.length} items`];
+  }
+  return [];
+}
+
+/**
+ * Fits an excerpt into 160 characters without cutting a sentence in half:
+ * the last full sentence that fits, else the last whole word plus "...".
+ */
+export function clampExcerpt(raw: string, max = 160): string {
+  const text = raw.replace(/\s+/g, " ").trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const sentenceEnd = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+  if (sentenceEnd >= 40) return cut.slice(0, sentenceEnd + 1);
+  const room = cut.slice(0, max - 3);
+  const lastSpace = room.lastIndexOf(" ");
+  return `${(lastSpace > 0 ? room.slice(0, lastSpace) : room).replace(/[\s,;:-]+$/, "")}...`;
+}
+
 export function humanizeDraft<T extends Pick<BlogDraft, "title" | "excerpt" | "body" | "faqs" | "coverAlt">>(
   draft: T
 ): T {
@@ -141,7 +221,7 @@ export function humanizeDraft<T extends Pick<BlogDraft, "title" | "excerpt" | "b
     ...draft,
     title: humanizeText(draft.title),
     excerpt: humanizeText(draft.excerpt),
-    body: humanizeText(draft.body),
+    body: fixNumberOpener(humanizeText(draft.body)),
     coverAlt: humanizeText(draft.coverAlt),
     faqs: (draft.faqs ?? []).map((f) => ({
       question: humanizeText(f.question),
@@ -257,4 +337,6 @@ export const HUMANIZE_RULES = [
   "- No engagement-bait closers (\"Thoughts?\", \"Agree?\", \"Who else?\").",
   "- Never use: delve, leverage, utilize, robust, seamless, crucial, pivotal, tapestry, myriad, moreover, furthermore, holistic, synergy, empower, harness, embark, journey.",
   "- Straight quotes only, no ellipsis character, no em or en dashes.",
+  "- Never put a number alone as the first line, and never start the piece with \"3.\" style list markers. Put an opening number inside a full sentence.",
+  "- If the opening states a count, every list that follows has exactly that many items.",
 ].join("\n");

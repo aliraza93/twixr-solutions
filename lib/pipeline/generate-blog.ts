@@ -7,6 +7,7 @@ import {
   buildSecondPassPrompt,
   type BlogPromptSeoContext,
 } from "@/lib/pipeline/prompt";
+import { clampExcerpt } from "@/lib/pipeline/humanize";
 
 export type BlogDraft = {
   slug: string;
@@ -207,7 +208,7 @@ function normalizeDraft(raw: BlogDraft): BlogDraft {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, ""),
     title: String(raw.title ?? "").trim(),
-    excerpt: String(raw.excerpt ?? "").trim().slice(0, 160),
+    excerpt: clampExcerpt(String(raw.excerpt ?? "")),
     category: String(raw.category ?? "").trim(),
     tags: Array.isArray(raw.tags)
       ? raw.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 6)
